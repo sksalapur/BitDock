@@ -35,38 +35,24 @@
 
 ## ⚡ System Architecture
 
-```text
-┌──────────────────────────────────────────────────────────────────────────┐
-│                            BitDock Platform                              │
-│                                                                          │
-│  [USB OTG DAP (Class 8)] ──(Cold Start)──> UsbAttachActivity             │
-│           │              ──(In-App Live)─> UsbAttachReceiver             │
-│           ▼                                                              │
-│  [SAF Content URIs] ──> AndroidSafStorageRepository (@UsbIoDispatcher)   │
-│  (Zero raw /storage/ paths • single-threaded sequential USB 2.0 I/O)     │
-│                                 │                                        │
-│                                 ▼                                        │
-│   ┌──────────────────────────────────────────────────────────────────┐   │
-│   │  Pure-Kotlin Domain Core                                         │   │
-│   │  • FormatTrackNameUseCase   • CompareAudioQualityUseCase         │   │
-│   │  • BuildSyncPlanUseCase     • SyncPlaylistsUseCase               │   │
-│   │  • ScanCorruptAudioUseCase  • BatchRenameDapUseCase              │   │
-│   └─────────────────────────────┬────────────────────────────────────┘   │
-│                                 ▼                                        │
-│   ┌──────────────────────────────────────────────────────────────────┐   │
-│   │  FfmpegAudioEngine (dev.ffmpegkit-maintained:ffmpeg-kit-audio)   │   │
-│   │  • ffprobe + MediaMetadataRetriever fallback                     │   │
-│   │  • Smart Codec: AAC→MP3 320k CBR | ALAC→FLAC 16/44.1             │   │
-│   │  • ID3v2.3 + 300×300 baseline JPEG art + Hi-Res FLAC downsample  │   │
-│   │  • Start / Middle / End bounded decode slice health checks       │   │
-│   └───────┬──────────────────────────┬───────────────────────┬───────┘   │
-│           │                          │                       │           │
-│           ▼                          ▼                       ▼           │
-│  [SyncForegroundService]    [Material 3 Dark UI]    [Local Persistence]  │
-│  WakeLock + Live Progress   4-Tab Compose Scaffold  DataStore Prefs +    │
-│  Sync & Corrupt Scan        Dashboard • Renamer •   Atomic JSON Logs     │
-│                             Logs • Settings         (sync_logs.json)     │
-└──────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    USB["USB OTG DAP (Mass Storage Class 8)"]
+    USB -->|"Cold start (Android 8+)"| AttachAct["UsbAttachActivity"]
+    USB -->|"Live attach / detach"| AttachRcv["UsbAttachReceiver"]
+    AttachAct --> SAF["AndroidSafStorageRepository"]
+    AttachRcv --> SAF
+    SAF -->|"Single-threaded @UsbIoDispatcher"| Domain["Pure-Kotlin Domain Core"]
+    Domain --> Naming["FormatTrackNameUseCase"]
+    Domain --> Quality["CompareAudioQualityUseCase"]
+    Domain --> Sync["BuildSyncPlan & SyncPlaylistsUseCase"]
+    Domain --> Scan["ScanCorruptAudioUseCase"]
+    Domain --> Rename["BatchRenameDapUseCase"]
+    Sync --> Engine["FfmpegAudioEngine (FFmpegKit Audio 6.0.4)"]
+    Scan --> Engine
+    Engine --> Service["SyncForegroundService (WakeLock + Live Progress)"]
+    Service --> UI["Material 3 Dark UI (Dashboard • Renamer • Logs • Settings)"]
+    Service --> Store["DataStore Prefs & Atomic JSON Logs"]
 ```
 
 ---
