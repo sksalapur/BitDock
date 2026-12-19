@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- USB Mass Storage Class (0x08 / 8) for Digital Audio Players (DAPs) and SD card readers -->
+    <usb-device class="8" />
+</resources>

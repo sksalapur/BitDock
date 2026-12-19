@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BitDock</string>
+    <string name="notification_channel_sync_name">DAP Sync Progress</string>
+    <string name="notification_channel_sync_description">Live playlist transfer progress and completion summaries.</string>
+    <string name="notification_channel_usb_name">Paired DAP Detection</string>
+    <string name="notification_channel_usb_description">Prompts when your paired Digital Audio Player is connected via USB OTG.</string>
+    <string name="notification_action_cancel">Cancel</string>
+</resources>
