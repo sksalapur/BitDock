@@ -126,14 +126,16 @@ class SyncForegroundService : Service() {
             try {
                 val settings = settingsRepository.currentSettings()
                 val pairedDap = settings.pairedDap
-                val wasPairedConnected = pairedDap != null && usbDeviceRepository.refreshDevices()
-                    .any { it.isMassStorage && pairedDap.matches(it.vendorId, it.productId) }
+                val connectedPaired = pairedDap?.takeIf { paired ->
+                    usbDeviceRepository.refreshDevices()
+                        .any { it.isMassStorage && paired.matches(it.vendorId, it.productId) }
+                }
 
-                if (wasPairedConnected && pairedDap != null) {
+                if (connectedPaired != null) {
                     usbWatchJob = launch {
                         usbDeviceRepository.connectedDevices.collect { devices ->
                             val stillConnected = devices.any {
-                                it.isMassStorage && pairedDap.matches(it.vendorId, it.productId)
+                                it.isMassStorage && connectedPaired.matches(it.vendorId, it.productId)
                             }
                             if (!stillConnected) {
                                 val reason = "Paired DAP was disconnected via USB OTG."
